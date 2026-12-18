@@ -14,7 +14,7 @@
   const SCHEMA_VERSION = 1;
   const QUESTION_ORDER = ["dsijq", "odi", "pcs", "pseq", "sf36", "tsk"];
   const VIEWS = ["home", "questionnaire", "review", "success"];
-  const GENDERS = ["مرد", "زن", "نامشخص"];
+  const GENDERS = ["مرد", "زن"];
   const DEFAULT_GENDER = "مرد";
   const DURATION_UNITS = { day: "روز", week: "هفته", month: "ماه", year: "سال" };
   const ASSESSMENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

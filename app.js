@@ -28,17 +28,12 @@
   const modalCancel = document.getElementById("modal-cancel");
 
   let state = null;
-  let lastSavedTime = null;
-  let saveFailed = false;
-  let draftRestored = false;
   let isSubmitting = false;
-  let calendarView = { jy: 0, jm: 0 };
   let modalResolver = null;
   let lastFocusedBeforeModal = null;
-  const ui = { calendarOpen: false, homeError: false, reviewError: false, submitError: null };
+  const ui = { homeError: false, reviewError: false, submitError: null };
 
   const ICON_INFO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
-  const ICON_CAL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 
   function esc(value) {
     return String(value == null ? "" : value)
@@ -47,10 +42,6 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
-  }
-
-  function formatTime(date) {
-    return Core.pad2(date.getHours()) + ":" + Core.pad2(date.getMinutes());
   }
 
   function prefersReducedMotion() {
@@ -82,56 +73,12 @@
     ui.submitError = null;
   }
 
-  /* ---------- Status, toast, modal ---------- */
-  function updateDraftStatus() {
-    const el = document.getElementById("draft-status");
-    if (!el) return;
-    if (isSubmitting) {
-      el.textContent = "در حال ارسال به سرور...";
-      el.className = "save-chip is-saving";
-      return;
-    }
-    if (state.status === "submitted") {
-      el.textContent = "ثبت نهایی انجام شد";
-      el.className = "save-chip is-locked";
-      return;
-    }
-    if (saveFailed) {
-      el.textContent = "ذخیره خودکار در این مرورگر در دسترس نیست";
-      el.className = "save-chip is-warn";
-      return;
-    }
-    if (lastSavedTime) {
-      el.textContent = "پیش‌نویس ذخیره شد · " + faDigits(lastSavedTime);
-      el.className = "save-chip is-saved";
-      return;
-    }
-    if (draftRestored) {
-      el.textContent = "پیش‌نویس قبلی بازیابی شد · ذخیره خودکار فعال است";
-      el.className = "save-chip is-saved";
-      return;
-    }
-    el.textContent = "پیش‌نویس به‌صورت خودکار در این مرورگر ذخیره می‌شود";
-    el.className = "save-chip";
+  function persist() {
+    const storage = getStorage();
+    return !!(storage && Core.saveState(storage, state));
   }
 
-  function persist() {
-    if (state.status === "submitted") {
-      const storageLocked = getStorage();
-      saveFailed = !(storageLocked && Core.saveState(storageLocked, state));
-      updateDraftStatus();
-      return !saveFailed;
-    }
-    const storage = getStorage();
-    const ok = !!(storage && Core.saveState(storage, state));
-    saveFailed = !ok;
-    if (ok) {
-      lastSavedTime = formatTime(new Date());
-      draftRestored = false;
-    }
-    updateDraftStatus();
-    return ok;
-  }
+  /* ---------- Toast, modal ---------- */
 
   function toast(message, kind) {
     const host = document.getElementById("toasts");
@@ -215,7 +162,7 @@
     return '' +
       '<section class="card" id="patient-card" aria-labelledby="patient-title">' +
         '<div class="card-head">' +
-          '<div><h2 id="patient-title"><span class="dot" aria-hidden="true"></span>مشخصات بیمار</h2>' +
+          '<div><h2 id="patient-title"><span class="dot" aria-hidden="true"></span>مشخصات شرکت‌کننده</h2>' +
           '<p class="small muted">تکمیل این بخش اختیاری است، اما به شناسایی پاسخ‌های شما کمک می‌کند.</p></div>' +
         '</div>' +
         '<div class="form-grid">' +
@@ -248,14 +195,6 @@
             '<div class="pair">' +
               '<input type="text" id="patient-duration" inputmode="numeric" maxlength="4" placeholder="مثال: ۶" autocomplete="off" aria-label="مدت زمان شروع درد" value="' + esc(p.painDuration ? faDigits(p.painDuration) : "") + '">' +
               '<select id="patient-duration-unit" aria-label="واحد مدت درد">' + unitOptions + "</select>" +
-            '</div>' +
-          '</label>' +
-          '<label class="field">' +
-            '<span>تاریخ ارزیابی</span>' +
-            '<div class="date-wrap">' +
-              '<input type="text" id="patient-date" readonly autocomplete="off" aria-haspopup="dialog" aria-expanded="false" value="' + esc(faDigits(p.date)) + '" aria-label="تاریخ ارزیابی">' +
-              '<button type="button" id="date-toggle" class="date-btn" aria-label="باز کردن تقویم شمسی" aria-expanded="false">' + ICON_CAL + "</button>" +
-              '<div id="date-pop" class="date-pop" role="dialog" aria-label="تقویم شمسی" hidden></div>' +
             '</div>' +
           '</label>' +
           '<div class="field vas-field field-full">' +
@@ -312,14 +251,32 @@
     return '' +
       '<div class="view view-home" data-view="home">' +
         '<section class="card hero">' +
-          '<p class="eyebrow">خوش آمدید</p>' +
-          "<h2>پرسشنامه‌های سلامت شما</h2>" +
-          '<p class="lead">لطفاً مشخصات خود را وارد کنید و سپس هر شش پرسشنامه را با دقت تکمیل کنید. پاسخ‌ها به‌صورت خودکار در همین مرورگر ذخیره می‌شوند تا بتوانید بعداً ادامه دهید.</p>' +
-          '<ul class="hero-points">' +
-            "<li>۶ پرسشنامه · " + faDigits(overall.total) + " گویه</li>" +
-            "<li>ذخیره خودکار پیش‌نویس در مرورگر</li>" +
-            "<li>ثبت نهایی فقط پس از تکمیل همه گویه‌ها</li>" +
-          "</ul>" +
+          '<svg class="hero-illustration" aria-hidden="true" focusable="false" viewBox="0 0 128 128" width="128" height="128">' +
+            '<defs>' +
+              '<linearGradient id="hero-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">' +
+                '<stop offset="0%" stop-color="#fff7ed"/>' +
+                '<stop offset="100%" stop-color="#fef3c7"/>' +
+              '</linearGradient>' +
+              '<linearGradient id="hero-grad-2" x1="0%" y1="100%" x2="100%" y2="0%">' +
+                '<stop offset="0%" stop-color="#ecfdf5"/>' +
+                '<stop offset="100%" stop-color="#d1fae5"/>' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<circle cx="64" cy="64" r="58" fill="url(#hero-grad-1)" opacity="0.6"/>' +
+            '<path d="M64 24 C42 24 24 42 24 64 C24 78 35 90 48 98 C52 100 58 100 62 98 C75 90 86 78 86 64 C86 42 68 24 46 24" fill="none" stroke="#0d9488" stroke-width="2.5" opacity="0.4"/>' +
+            '<path d="M46 64 L58 76 L82 48" fill="none" stroke="#0d9488" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>' +
+            '<ellipse cx="64" cy="64" rx="18" ry="14" fill="#fef9c3" opacity="0.9"/>' +
+            '<path d="M64 54 C64 50 60 47 56 47 C52 47 48 50 48 54 C48 58 52 61 56 61 C60 61 64 58 64 54 Z" fill="#0d9488"/>' +
+            '<circle cx="54" cy="54" r="2" fill="#fff"/>' +
+            '<circle cx="74" cy="54" r="2" fill="#fff"/>' +
+            '<ellipse cx="64" cy="70" rx="8" ry="4" fill="#0d9488" opacity="0.3"/>' +
+          '</svg>' +
+          '<div class="hero-text">' +
+            '<p class="eyebrow">خوش آمدید</p>' +
+            '<h2>از حال شما بیشتر بدانیم</h2>' +
+            '<p class="lead">چند پرسش درباره‌ی سلامت و فعالیت‌های روزمره‌تان از شما می‌پرسیم تا وضعیت‌تان را بهتر بشناسیم. با آرامش پاسخ دهید؛ لازم نیست همه را یک‌جا کامل کنید.</p>' +
+            '<p class="hero-note">' + ICON_INFO + 'پاسخ‌هایتان خودکار ذخیره می‌شود تا هر وقت خواستید برگردید و ادامه دهید.</p>' +
+          '</div>' +
         "</section>" +
         patientCardMarkup() +
         '<section class="section-block" aria-labelledby="list-title">' +
@@ -476,7 +433,6 @@
       ["نام یا کد ارزیابی", p.name || "ثبت نشده"],
       ["سن", p.age ? faDigits(p.age) + " سال" : "—"],
       ["جنسیت", p.gender || "—"],
-      ["تاریخ ارزیابی", faDigits(p.date)],
       ["شماره موبایل", p.mobile ? faDigits(p.mobile) : "—"],
       ["قد", p.height ? faDigits(p.height) + " سانتی‌متر" : "—"],
       ["وزن", p.weight ? faDigits(p.weight).replace(".", "٫") + " کیلوگرم" : "—"],
@@ -540,7 +496,7 @@
           '<button type="button" class="btn btn-ghost" data-action="go-home">بازگشت</button>' +
           '<button type="button" class="btn btn-primary btn-lg" id="btn-submit-final" data-action="submit-final">' + (ui.submitError ? "تلاش مجدد برای ارسال" : "ثبت نهایی پاسخ‌ها") + "</button>" +
         "</div>" +
-        '<p class="footnote">پس از ثبت نهایی، پاسخ‌ها به سرور ارسال و قفل می‌شوند و تا شروع پاسخ‌دهی جدید قابل ویرایش نیستند.</p>' +
+        '<p class="footnote">پس از ثبت نهایی، پاسخ‌ها به سرور ارسال و قفل می‌شوند و قابل ویرایش نیستند.</p>' +
       "</div>";
   }
 
@@ -561,8 +517,6 @@
             '<div><dt>تاریخ ثبت</dt><dd id="success-date">' + esc(dateText + timeText) + "</dd></div>" +
             '<div><dt>پرسشنامه‌های تکمیل‌شده</dt><dd>' + faDigits(totalQuestions) + " از " + faDigits(totalQuestions) + "</dd></div>" +
           "</dl>" +
-          '<p class="success-note">پاسخ‌های شما ثبت نهایی شد و در سرور ذخیره گردید. لطفاً کد پیگیری را تا پایان پژوهش نزد خود نگه دارید.</p>' +
-          '<button type="button" class="btn btn-ghost" data-action="start-new">شروع پاسخ‌دهی جدید</button>' +
         "</section>" +
       "</div>";
   }
@@ -584,7 +538,6 @@
     const opts = options || {};
     const shouldFocus = opts.focus !== false;
     const shouldScroll = opts.scroll !== false;
-    ui.calendarOpen = false;
 
     let html;
     if (isSubmitting) html = renderSendingView();
@@ -594,7 +547,6 @@
     else html = renderHomeView();
 
     root.innerHTML = html;
-    updateDraftStatus();
 
     if (shouldScroll) {
       try { window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" }); }
@@ -735,108 +687,6 @@
   }
 
   /* ---------- Jalali date picker ---------- */
-  function dateElements() {
-    return {
-      pop: document.getElementById("date-pop"),
-      input: document.getElementById("patient-date"),
-      toggle: document.getElementById("date-toggle")
-    };
-  }
-
-  function syncDateInput() {
-    const els = dateElements();
-    if (els.input) els.input.value = state.patient.date ? faDigits(state.patient.date) : "";
-  }
-
-  function renderCalendar() {
-    const els = dateElements();
-    if (!els.pop) return;
-    calendarView.jy = Math.min(1700, Math.max(1200, calendarView.jy));
-    const jy = calendarView.jy;
-    const jm = calendarView.jm;
-    const selected = Core.parseJalaliDate(state.patient.date);
-    const today = Core.todayJalali();
-    const daysInMonth = Core.jMonthLength(jy, jm);
-    const first = Core.jalaliToGregorian(jy, jm, 1);
-    const offset = (new Date(Date.UTC(first.gy, first.gm - 1, first.gd)).getUTCDay() + 1) % 7;
-
-    let cells = "";
-    for (let i = 0; i < offset; i += 1) cells += '<span class="cal-day blank" aria-hidden="true"></span>';
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      const isSelected = selected && selected.jy === jy && selected.jm === jm && selected.jd === day;
-      const isToday = today.jy === jy && today.jm === jm && today.jd === day;
-      cells += '<button type="button" class="cal-day' + (isSelected ? " sel" : "") + (isToday ? " today" : "") + '" data-day="' + day + '" aria-label="' + faDigits(day) + " " + Core.JALALI_MONTHS[jm - 1] + '">' + faDigits(day) + "</button>";
-    }
-
-    els.pop.innerHTML = '' +
-      '<div class="cal-head">' +
-        '<button type="button" class="cal-nav" data-cal="py" aria-label="سال قبل" title="سال قبل">»</button>' +
-        '<button type="button" class="cal-nav" data-cal="pm" aria-label="ماه قبل" title="ماه قبل">›</button>' +
-        '<div class="cal-title">' + Core.JALALI_MONTHS[jm - 1] + " " + faDigits(jy) + "</div>" +
-        '<button type="button" class="cal-nav" data-cal="nm" aria-label="ماه بعد" title="ماه بعد">‹</button>' +
-        '<button type="button" class="cal-nav" data-cal="ny" aria-label="سال بعد" title="سال بعد">«</button>' +
-      "</div>" +
-      '<div class="cal-grid">' +
-        Core.JALALI_DOW.map(function (d) { return '<span class="dow">' + d + "</span>"; }).join("") +
-        cells +
-      "</div>" +
-      '<div class="cal-foot">' +
-        '<button type="button" class="linkish" data-cal="today">برو به امروز</button>' +
-        '<span class="tiny muted">' + faDigits(jy) + "/" + faDigits(Core.pad2(jm)) + "</span>" +
-      "</div>";
-  }
-
-  function openCalendar() {
-    const selected = Core.parseJalaliDate(state.patient.date) || Core.todayJalali();
-    calendarView = { jy: selected.jy, jm: selected.jm };
-    renderCalendar();
-    const els = dateElements();
-    if (els.pop) els.pop.hidden = false;
-    if (els.input) els.input.setAttribute("aria-expanded", "true");
-    if (els.toggle) els.toggle.setAttribute("aria-expanded", "true");
-    ui.calendarOpen = true;
-  }
-
-  function closeCalendar() {
-    const els = dateElements();
-    if (els.pop) els.pop.hidden = true;
-    if (els.input) els.input.setAttribute("aria-expanded", "false");
-    if (els.toggle) els.toggle.setAttribute("aria-expanded", "false");
-    ui.calendarOpen = false;
-  }
-
-  function toggleCalendar() {
-    if (ui.calendarOpen) closeCalendar();
-    else openCalendar();
-  }
-
-  function shiftCalendarMonth(step) {
-    calendarView.jm += step;
-    if (calendarView.jm < 1) { calendarView.jm = 12; calendarView.jy -= 1; }
-    if (calendarView.jm > 12) { calendarView.jm = 1; calendarView.jy += 1; }
-    renderCalendar();
-  }
-
-  function pickCalendarDay(day) {
-    state.patient.date = calendarView.jy + "/" + Core.pad2(calendarView.jm) + "/" + Core.pad2(day);
-    markDraftChanged();
-    persist();
-    syncDateInput();
-    closeCalendar();
-  }
-
-  function handleCalendarAction(kind) {
-    if (kind === "pm") shiftCalendarMonth(-1);
-    else if (kind === "nm") shiftCalendarMonth(1);
-    else if (kind === "py") { calendarView.jy -= 1; renderCalendar(); }
-    else if (kind === "ny") { calendarView.jy += 1; renderCalendar(); }
-    else if (kind === "today") {
-      const today = Core.todayJalali();
-      calendarView = { jy: today.jy, jm: today.jm };
-      pickCalendarDay(today.jd);
-    }
-  }
-
   /* ---------- Actions ---------- */
   function handleReviewFromHome() {
     const check = Core.canSubmit(state, Content);
@@ -895,12 +745,15 @@
     }
 
     ui.submitError = null;
+    // A fresh attempt gets today's Jalali date (recorded in the Sheet); a retry keeps the original date so the payload hash stays stable.
+    const hadPendingId = Core.isValidAssessmentId(state.assessmentId);
     const assessmentId = Core.ensureAssessmentId(state, randomFraction);
     if (!assessmentId) {
       ui.submitError = Api.MESSAGES.SERVER_ERROR;
       render({ focus: false, scroll: true });
       return;
     }
+    if (!hadPendingId) state.patient.date = Core.todayJalaliStr(new Date());
     // Keep the pending idempotency id with the draft so a retry (even after reload) reuses it.
     persist();
 
@@ -932,32 +785,6 @@
     }
   }
 
-  function handleStartNew() {
-    openConfirm({
-      title: "شروع پاسخ‌دهی جدید",
-      message: "با شروع پاسخ‌دهی جدید، اطلاعات و پاسخ‌های ثبت‌شده فعلی از این مرورگر پاک می‌شود و قابل بازگشت نیست. آیا ادامه می‌دهید؟",
-      confirmLabel: "بله، شروع مجدد",
-      cancelLabel: "انصراف",
-      tone: "danger"
-    }).then(function (confirmed) {
-      if (!confirmed) return;
-      const storage = getStorage();
-      if (storage) Core.clearStoredState(storage);
-      state = Core.newAssessment(new Date());
-      lastSavedTime = null;
-      saveFailed = false;
-      draftRestored = false;
-      isSubmitting = false;
-      ui.homeError = false;
-      ui.reviewError = false;
-      ui.submitError = null;
-      ui.calendarOpen = false;
-      persist();
-      render({ focus: true, scroll: true });
-      toast("فرم جدید آماده است.", "ok");
-    });
-  }
-
   function handleClearQuestionnaire() {
     const qId = state.activeQId;
     const q = Content.questionnaires[qId];
@@ -982,17 +809,6 @@
   root.addEventListener("click", function (event) {
     const target = event.target;
     if (!target || typeof target.closest !== "function") return;
-
-    const dayBtn = target.closest("#date-pop [data-day]");
-    if (dayBtn) { event.stopPropagation(); pickCalendarDay(Number(dayBtn.dataset.day)); return; }
-
-    const calBtn = target.closest("#date-pop [data-cal]");
-    if (calBtn) { event.stopPropagation(); handleCalendarAction(calBtn.dataset.cal); return; }
-
-    if (target.closest("#patient-date") || target.closest("#date-toggle")) {
-      toggleCalendar();
-      return;
-    }
 
     const vasBtn = target.closest("#vas-scale [data-vas]");
     if (vasBtn) {
@@ -1035,9 +851,6 @@
         break;
       case "clear-questionnaire":
         handleClearQuestionnaire();
-        break;
-      case "start-new":
-        handleStartNew();
         break;
       case "vas-clear":
         state.patient.vas = "";
@@ -1105,13 +918,6 @@
     }
   });
 
-  document.addEventListener("click", function (event) {
-    if (!ui.calendarOpen) return;
-    const target = event.target;
-    if (target && typeof target.closest === "function" && target.closest(".date-wrap")) return;
-    closeCalendar();
-  });
-
   if (modal) {
     modalOk.addEventListener("click", function () { closeConfirm(true); });
     modalCancel.addEventListener("click", function () { closeConfirm(false); });
@@ -1130,17 +936,13 @@
       }
       return;
     }
-    if (event.key === "Escape" && ui.calendarOpen) closeCalendar();
   });
 
   /* ---------- Init ---------- */
   function init() {
     const now = new Date();
     const storage = getStorage();
-    let raw = null;
-    try { raw = storage ? storage.getItem(Core.STORAGE_KEY) : null; } catch (error) { raw = null; }
     state = storage ? Core.loadStoredState(storage, now) : Core.defaultState(now);
-    draftRestored = !!(raw && state.status === "draft");
     render({ focus: false, scroll: false });
   }
 
