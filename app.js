@@ -162,8 +162,7 @@
     return '' +
       '<section class="card" id="patient-card" aria-labelledby="patient-title">' +
         '<div class="card-head">' +
-          '<div><h2 id="patient-title"><span class="dot" aria-hidden="true"></span>مشخصات شرکت‌کننده</h2>' +
-          '<p class="small muted">تکمیل این بخش اختیاری است، اما به شناسایی پاسخ‌های شما کمک می‌کند.</p></div>' +
+          '<div><h2 id="patient-title"><span class="dot" aria-hidden="true"></span>مشخصات شرکت‌کننده</h2></div>' +
         '</div>' +
         '<div class="form-grid">' +
           '<label class="field field-wide">' +
