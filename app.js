@@ -251,26 +251,12 @@
     return '' +
       '<div class="view view-home" data-view="home">' +
         '<section class="card hero">' +
-          '<svg class="hero-illustration" aria-hidden="true" focusable="false" viewBox="0 0 128 128" width="128" height="128">' +
-            '<defs>' +
-              '<linearGradient id="hero-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">' +
-                '<stop offset="0%" stop-color="#fff7ed"/>' +
-                '<stop offset="100%" stop-color="#fef3c7"/>' +
-              '</linearGradient>' +
-              '<linearGradient id="hero-grad-2" x1="0%" y1="100%" x2="100%" y2="0%">' +
-                '<stop offset="0%" stop-color="#ecfdf5"/>' +
-                '<stop offset="100%" stop-color="#d1fae5"/>' +
-              '</linearGradient>' +
-            '</defs>' +
-            '<circle cx="64" cy="64" r="58" fill="url(#hero-grad-1)" opacity="0.6"/>' +
-            '<path d="M64 24 C42 24 24 42 24 64 C24 78 35 90 48 98 C52 100 58 100 62 98 C75 90 86 78 86 64 C86 42 68 24 46 24" fill="none" stroke="#0d9488" stroke-width="2.5" opacity="0.4"/>' +
-            '<path d="M46 64 L58 76 L82 48" fill="none" stroke="#0d9488" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>' +
-            '<ellipse cx="64" cy="64" rx="18" ry="14" fill="#fef9c3" opacity="0.9"/>' +
-            '<path d="M64 54 C64 50 60 47 56 47 C52 47 48 50 48 54 C48 58 52 61 56 61 C60 61 64 58 64 54 Z" fill="#0d9488"/>' +
-            '<circle cx="54" cy="54" r="2" fill="#fff"/>' +
-            '<circle cx="74" cy="54" r="2" fill="#fff"/>' +
-            '<ellipse cx="64" cy="70" rx="8" ry="4" fill="#0d9488" opacity="0.3"/>' +
-          '</svg>' +
+          '<figure class="hero-logo">' +
+            '<span class="hero-logo-mark">' +
+              '<img src="assets/ajums-logo.png" alt="لوگوی دانشگاه علوم پزشکی جندی شاپور اهواز" width="80" height="76">' +
+            '</span>' +
+            '<figcaption>دانشگاه علوم پزشکی جندی شاپور اهواز</figcaption>' +
+          '</figure>' +
           '<div class="hero-text">' +
             '<p class="eyebrow">خوش آمدید</p>' +
             '<h2>از حال شما بیشتر بدانیم</h2>' +
