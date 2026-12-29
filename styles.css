@@ -510,13 +510,25 @@ header.top {
   gap: 6px 10px;
 }
 
+.vas-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .vas-head .label {
   font-size: 13px;
   font-weight: 700;
   color: #294c48;
 }
 
-.vas-head .label b {
+.vas-head .vas-meta {
+  font-size: 12px;
+  color: #4b6b67;
+}
+
+.vas-head .vas-meta b {
   color: var(--teal);
   font-weight: 800;
 }

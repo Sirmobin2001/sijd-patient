@@ -166,8 +166,8 @@
         '</div>' +
         '<div class="form-grid">' +
           '<label class="field field-wide">' +
-            '<span>نام یا کد ارزیابی</span>' +
-            '<input type="text" id="patient-name" value="' + esc(p.name) + '" placeholder="مثال: P-10022" autocomplete="off">' +
+            '<span>نام و نام خانوادگی</span>' +
+            '<input type="text" id="patient-name" value="' + esc(p.name) + '" autocomplete="off">' +
           '</label>' +
           '<label class="field">' +
             '<span>شماره موبایل</span>' +
@@ -198,7 +198,10 @@
           '</label>' +
           '<div class="field vas-field field-full">' +
             '<div class="vas-head">' +
-              '<span class="label">مقیاس دیداری درد (VAS): <b id="vas-value">' + vasValue + "</b></span>" +
+              '<div class="vas-title">' +
+                '<span class="label">در حال حاضر از ۰ تا ۱۰ چقدر درد دارید؟</span>' +
+                '<span class="vas-meta">مقیاس دیداری درد (VAS) · <b id="vas-value">' + vasValue + "</b></span>" +
+              "</div>" +
               '<button type="button" id="vas-clear" class="vas-clear" data-action="vas-clear"' + (p.vas === "" ? " hidden" : "") + ">پاک کردن</button>" +
             '</div>' +
             '<div id="vas-scale" class="vas-scale" role="group" aria-label="شدت درد از صفر تا ده">' + vasButtons.join("") + "</div>" +
@@ -414,7 +417,7 @@
     const ready = missing.length === 0;
 
     const infoCells = [
-      ["نام یا کد ارزیابی", p.name || "ثبت نشده"],
+      ["نام و نام خانوادگی", p.name || "ثبت نشده"],
       ["سن", p.age ? faDigits(p.age) + " سال" : "—"],
       ["جنسیت", p.gender || "—"],
       ["شماره موبایل", p.mobile ? faDigits(p.mobile) : "—"],
